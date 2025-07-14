@@ -1,4 +1,5 @@
-🧭 1. Singleton Pattern
+_******🧭 1. **Singleton **Pattern******_
+
 📌 Purpose:
 Ensure a class has only one instance and provide global access to it (like a Game Manager or Audio Manager).
 
