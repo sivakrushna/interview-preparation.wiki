@@ -1,0 +1,203 @@
+_******🧭 1. **Singleton **Pattern******_
+
+📌 Purpose:
+Ensure a class has only one instance and provide global access to it (like a Game Manager or Audio Manager).
+
+✅ Unity Use Cases:
+GameManager
+
+AudioManager
+
+UIManager
+
+🧪 Example:
+csharp
+Copy
+Edit
+public class GameManager : MonoBehaviour
+{
+    public static GameManager Instance { get; private set; }
+
+    void Awake()
+    {
+        // Ensure only one instance exists
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
+    public void StartGame()
+    {
+        Debug.Log("Game Started");
+    }
+}
+🚨 Best Practice:
+Use DontDestroyOnLoad for persistent managers.
+
+Avoid using Singletons for everything — it introduces tight coupling.
+
+🧭 2. Factory Pattern
+📌 Purpose:
+Create objects without exposing the instantiation logic to the client. Useful for spawning enemies, weapons, powerups, etc.
+
+✅ Unity Use Cases:
+Enemy factory
+
+Weapon creator
+
+Item spawner
+
+🧪 Example:
+csharp
+Copy
+Edit
+public enum EnemyType { Orc, Goblin }
+
+[System.Serializable]
+public class EnemyPrefabData
+{
+    public EnemyType type;
+    public GameObject prefab;
+}
+
+public class EnemyFactory : MonoBehaviour
+{
+    public EnemyPrefabData[] enemyPrefabs;
+
+    public GameObject CreateEnemy(EnemyType type, Vector3 position)
+    {
+        var data = enemyPrefabs.FirstOrDefault(e => e.type == type);
+        if (data != null)
+        {
+            return Instantiate(data.prefab, position, Quaternion.identity);
+        }
+        return null;
+    }
+}
+csharp
+Copy
+Edit
+// Usage
+enemyFactory.CreateEnemy(EnemyType.Orc, spawnPoint.position);
+****
+🧭 3. Object Pooling Pattern
+📌 Purpose:
+Avoid the cost of creating/destroying objects repeatedly — reuse them instead. Ideal for bullets, particles, enemies, etc.
+
+✅ Unity Use Cases:
+Bullets
+
+Particle Effects
+
+Repetitive enemy spawning
+
+🧪 Simple Example:
+csharp
+Copy
+Edit
+public class BulletPool : MonoBehaviour
+{
+    public GameObject bulletPrefab;
+    public int poolSize = 10;
+    private List<GameObject> pool;
+
+    void Start()
+    {
+        pool = new List<GameObject>();
+        for (int i = 0; i < poolSize; i++)
+        {
+            GameObject obj = Instantiate(bulletPrefab);
+            obj.SetActive(false);
+            pool.Add(obj);
+        }
+    }
+
+    public GameObject GetBullet()
+    {
+        foreach (var bullet in pool)
+        {
+            if (!bullet.activeInHierarchy)
+            {
+                bullet.SetActive(true);
+                return bullet;
+            }
+        }
+        // Expand pool if needed (optional)
+        GameObject obj = Instantiate(bulletPrefab);
+        pool.Add(obj);
+        return obj;
+    }
+}
+csharp
+Copy
+Edit
+// Usage
+GameObject bullet = bulletPool.GetBullet();
+bullet.transform.position = firePoint.position;
+🧭 4. Strategy Pattern
+📌 Purpose:
+Encapsulate different algorithms or behaviors (e.g. AI behavior, weapon firing style) and switch them dynamically.
+
+✅ Unity Use Cases:
+AI behaviors (aggressive, defensive)
+
+Weapon firing modes (single, burst, auto)
+
+Animation or Movement strategies
+
+🧪 Example (AI Behavior):
+csharp
+Copy
+Edit
+public interface IEnemyStrategy
+{
+    void Act(Transform enemy, Transform player);
+}
+
+public class AggressiveStrategy : IEnemyStrategy
+{
+    public void Act(Transform enemy, Transform player)
+    {
+        enemy.position = Vector3.MoveTowards(enemy.position, player.position, 3f * Time.deltaTime);
+    }
+}
+
+public class DefensiveStrategy : IEnemyStrategy
+{
+    public void Act(Transform enemy, Transform player)
+    {
+        enemy.position = Vector3.MoveTowards(enemy.position, -player.position, 2f * Time.deltaTime);
+    }
+}
+
+public class EnemyAI : MonoBehaviour
+{
+    private IEnemyStrategy strategy;
+    public Transform player;
+
+    public void SetStrategy(IEnemyStrategy newStrategy)
+    {
+        strategy = newStrategy;
+    }
+
+    void Update()
+    {
+        strategy?.Act(transform, player);
+    }
+}
+csharp
+Copy
+Edit
+// Usage:
+enemyAI.SetStrategy(new AggressiveStrategy());
+✅ Summary Table
+Pattern	Use Case	Key Benefit
+Singleton	GameManager, AudioManager	Global access, one instance
+Factory	Enemy/Item Spawner	Decouples object creation
+Object Pooling	Bullets, VFX, Projectiles	Performance optimization
+Strategy	AI, Movement, Weapon Styles	Swappable behavior logic
